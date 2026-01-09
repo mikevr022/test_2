@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lehman 80 Engine Maintenance Tracker</title>
+    <style>
+        :root {
+            --navy: #1a365d;
+            --navy-light: #2c5282;
+            --ocean: #2b6cb0;
+            --sky: #4299e1;
+            --sand: #f7fafc;
+            --warning: #ed8936;
+            --danger: #e53e3e;
+            --success: #38a169;
+            --text: #2d3748;
+            --text-light: #718096;
+            --border: #e2e8f0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, var(--sand) 0%, #edf2f7 100%);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+            color: white;
+            padding: 1.5rem 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        header h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        header h1::before {
+            content: "⚓";
+            font-size: 1.5rem;
+        }
+
+        .subtitle {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.9rem;
+            margin-top: 0.25rem;
+        }
+
+        .engine-hours-section {
+            background: var(--navy-light);
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .engine-hours-section label {
+            color: white;
+            font-weight: 500;
+        }
+
+        .engine-hours-section input {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 1.1rem;
+            width: 120px;
+            text-align: center;
+        }
+
+        .engine-hours-section button {
+            background: var(--sky);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+
+        .engine-hours-section button:hover {
+            background: var(--ocean);
+        }
+
+        .hours-display {
+            color: white;
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-left: auto;
+        }
+
+        main {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 0.75rem 1.5rem;
+            background: white;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .tab:hover {
+            border-color: var(--sky);
+        }
+
+        .tab.active {
+            background: var(--navy);
+            color: white;
+            border-color: var(--navy);
+        }
+
+        .status-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .status-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.25rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            border-left: 4px solid;
+        }
+
+        .status-card.overdue {
+            border-left-color: var(--danger);
+        }
+
+        .status-card.due-soon {
+            border-left-color: var(--warning);
+        }
+
+        .status-card.good {
+            border-left-color: var(--success);
+        }
+
+        .status-card h3 {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .status-card.overdue h3 {
+            color: var(--danger);
+        }
+
+        .status-card.due-soon h3 {
+            color: var(--warning);
+        }
+
+        .status-card.good h3 {
+            color: var(--success);
+        }
+
+        .status-card p {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        .maintenance-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .maintenance-item {
+            background: white;
+            border-radius: 12px;
+            padding: 1.25rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 1rem;
+            align-items: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .maintenance-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .status-indicator.overdue {
+            background: var(--danger);
+            box-shadow: 0 0 8px var(--danger);
+        }
+
+        .status-indicator.due-soon {
+            background: var(--warning);
+            box-shadow: 0 0 8px var(--warning);
+        }
+
+        .status-indicator.good {
+            background: var(--success);
+        }
+
+        .item-details h3 {
+            font-size: 1.1rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .item-details p {
+            color: var(--text-light);
+            font-size: 0.85rem;
+        }
+
+        .item-details .interval {
+            display: inline-block;
+            background: var(--sand);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            margin-top: 0.5rem;
+        }
+
+        .item-status {
+            text-align: right;
+        }
+
+        .item-status .due-info {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .item-status .due-info.overdue {
+            color: var(--danger);
+        }
+
+        .item-status .due-info.due-soon {
+            color: var(--warning);
+        }
+
+        .item-status .due-info.good {
+            color: var(--success);
+        }
+
+        .item-status .last-done {
+            color: var(--text-light);
+            font-size: 0.8rem;
+        }
+
+        .item-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+            justify-content: flex-end;
+        }
+
+        .btn {
+            padding: 0.4rem 0.75rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--ocean);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--navy);
+        }
+
+        .btn-secondary {
+            background: var(--sand);
+            color: var(--text);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+        }
+
+        .log-section {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .log-section h2 {
+            margin-bottom: 1rem;
+            color: var(--navy);
+        }
+
+        .log-entry {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 1rem;
+            align-items: start;
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .log-date {
+            background: var(--navy);
+            color: white;
+            padding: 0.5rem;
+            border-radius: 8px;
+            text-align: center;
+            min-width: 60px;
+        }
+
+        .log-date .day {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .log-date .month {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+        }
+
+        .log-content h4 {
+            font-size: 1rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .log-content p {
+            color: var(--text-light);
+            font-size: 0.85rem;
+        }
+
+        .log-hours {
+            background: var(--sand);
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            color: var(--text-light);
+        }
+
+        .delete-log {
+            background: none;
+            border: none;
+            color: var(--danger);
+            cursor: pointer;
+            padding: 0.25rem;
+            opacity: 0.6;
+            transition: opacity 0.2s;
+        }
+
+        .delete-log:hover {
+            opacity: 1;
+        }
+
+        /* Modal styles */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal h2 {
+            color: var(--navy);
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--sky);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: flex-end;
+            margin-top: 1.5rem;
+        }
+
+        .modal-actions .btn {
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+        }
+
+        .category-header {
+            background: var(--navy);
+            color: white;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            margin-top: 1.5rem;
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+
+        .category-header:first-child {
+            margin-top: 0;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-light);
+        }
+
+        .empty-state h3 {
+            margin-bottom: 0.5rem;
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-bar select {
+            padding: 0.5rem 1rem;
+            border: 2px solid var(--border);
+            border-radius: 6px;
+            background: white;
+            font-size: 0.9rem;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 200px;
+            padding: 0.5rem 1rem;
+            border: 2px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .add-custom-btn {
+            background: var(--success);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .add-custom-btn:hover {
+            background: #2f855a;
+        }
+
+        @media (max-width: 768px) {
+            header {
+                padding: 1rem;
+            }
+
+            header h1 {
+                font-size: 1.25rem;
+            }
+
+            main {
+                padding: 1rem;
+            }
+
+            .maintenance-item {
+                grid-template-columns: auto 1fr;
+            }
+
+            .item-status {
+                grid-column: 1 / -1;
+                text-align: left;
+                border-top: 1px solid var(--border);
+                padding-top: 0.75rem;
+                margin-top: 0.5rem;
+            }
+
+            .item-actions {
+                justify-content: flex-start;
+            }
+
+            .modal {
+                padding: 1.5rem;
+            }
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            margin-top: 0.5rem;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.3s;
+        }
+
+        .progress-bar-fill.good {
+            background: var(--success);
+        }
+
+        .progress-bar-fill.due-soon {
+            background: var(--warning);
+        }
+
+        .progress-bar-fill.overdue {
+            background: var(--danger);
+        }
+
+        .specs-section {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .specs-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .spec-item {
+            padding: 1rem;
+            background: var(--sand);
+            border-radius: 8px;
+        }
+
+        .spec-item label {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .spec-item p {
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin-top: 0.25rem;
+        }
+
+        .export-import-section {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Lehman 80 Maintenance Tracker</h1>
+        <p class="subtitle">Ford Lehman 80HP (2715E) Marine Diesel Engine</p>
+    </header>
+
+    <div class="engine-hours-section">
+        <label for="currentHours">Current Engine Hours:</label>
+        <input type="number" id="currentHours" placeholder="0" min="0" step="0.1">
+        <button onclick="updateEngineHours()">Update</button>
+        <div class="hours-display">
+            Total: <span id="hoursDisplay">0</span> hrs
+        </div>
+    </div>
+
+    <main>
+        <div class="tabs">
+            <button class="tab active" data-tab="dashboard">Dashboard</button>
+            <button class="tab" data-tab="maintenance">Maintenance Items</button>
+            <button class="tab" data-tab="log">Service Log</button>
+            <button class="tab" data-tab="specs">Engine Specs</button>
+        </div>
+
+        <!-- Dashboard Section -->
+        <section id="dashboard" class="section active">
+            <div class="status-summary">
+                <div class="status-card overdue">
+                    <h3 id="overdueCount">0</h3>
+                    <p>Overdue Items</p>
+                </div>
+                <div class="status-card due-soon">
+                    <h3 id="dueSoonCount">0</h3>
+                    <p>Due Soon (within 10%)</p>
+                </div>
+                <div class="status-card good">
+                    <h3 id="goodCount">0</h3>
+                    <p>Up to Date</p>
+                </div>
+            </div>
+
+            <h2 style="margin-bottom: 1rem; color: var(--navy);">Items Needing Attention</h2>
+            <div class="maintenance-list" id="urgentList">
+                <!-- Populated by JavaScript -->
+            </div>
+        </section>
+
+        <!-- Maintenance Items Section -->
+        <section id="maintenance" class="section">
+            <div class="filter-bar">
+                <select id="categoryFilter" onchange="filterItems()">
+                    <option value="all">All Categories</option>
+                    <option value="fluids">Fluids & Filters</option>
+                    <option value="cooling">Cooling System</option>
+                    <option value="fuel">Fuel System</option>
+                    <option value="electrical">Electrical</option>
+                    <option value="drivetrain">Drivetrain</option>
+                    <option value="inspection">Inspections</option>
+                    <option value="major">Major Service</option>
+                </select>
+                <select id="statusFilter" onchange="filterItems()">
+                    <option value="all">All Status</option>
+                    <option value="overdue">Overdue</option>
+                    <option value="due-soon">Due Soon</option>
+                    <option value="good">Up to Date</option>
+                </select>
+                <input type="text" class="search-box" id="searchBox" placeholder="Search items..." oninput="filterItems()">
+                <button class="add-custom-btn" onclick="openAddItemModal()">+ Add Custom Item</button>
+            </div>
+            <div class="maintenance-list" id="maintenanceList">
+                <!-- Populated by JavaScript -->
+            </div>
+        </section>
+
+        <!-- Service Log Section -->
+        <section id="log" class="section">
+            <div class="log-section">
+                <h2>Service History</h2>
+                <div id="serviceLog">
+                    <!-- Populated by JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Engine Specs Section -->
+        <section id="specs" class="section">
+            <div class="specs-section">
+                <h2 style="color: var(--navy);">Lehman 80 Specifications</h2>
+                <div class="specs-grid">
+                    <div class="spec-item">
+                        <label>Engine Model</label>
+                        <p>Ford 2715E (Lehman 80)</p>
+                    </div>
+                    <div class="spec-item">
+                        <label>Horsepower</label>
+                        <p>80 HP @ 2500 RPM</p>
+                    </div>
+                    <div class="spec-item">
+                        <label>Displacement</label>
+                        <p>2.7L (165 cu in)</p>
+                    </div>
+                    <div class="spec-item">
+                        <label>Cylinders</label>
+                        <p>4 Inline</p>
+                    </div>
+                    <div class="spec-item">
+                        <label>Bore x Stroke</label>
+                        <p>104.8mm x 80mm</p>
+                    </div>
+                    <div class="spec-item">
+                        <label>Oil Capacity</label>
+                        <p>7 Quarts (6.6L)</p>
+                    </div>
+                    <div class="spec-item">
+                        <label>Coolant Capacity</label>
+                        <p>~3 Gallons (11.4L)</p>
+                    </div>
+                    <div class="spec-item">
+                        <label>Oil Type</label>
+                        <p>15W-40 Diesel Oil</p>
+                    </div>
+                    <div class="spec-item">
+                        <label>Oil Filter</label>
+                        <p>Fram PH8A or equivalent</p>
+                    </div>
+                    <div class="spec-item">
+                        <label>Fuel Filter</label>
+                        <p>Racor 2010SM-OR</p>
+                    </div>
+                    <div class="spec-item">
+                        <label>Thermostat</label>
+                        <p>160°F (71°C)</p>
+                    </div>
+                    <div class="spec-item">
+                        <label>Impeller</label>
+                        <p>Jabsco 1210-0001</p>
+                    </div>
+                </div>
+
+                <div class="export-import-section">
+                    <button class="btn btn-primary" onclick="exportData()">Export Data (JSON)</button>
+                    <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">Import Data</button>
+                    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+                    <button class="btn btn-secondary" onclick="resetToDefaults()">Reset to Defaults</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Log Service Modal -->
+    <div class="modal-overlay" id="logModal">
+        <div class="modal">
+            <h2>Log Service</h2>
+            <form id="logForm" onsubmit="saveServiceLog(event)">
+                <input type="hidden" id="logItemId">
+                <div class="form-group">
+                    <label>Service Item</label>
+                    <input type="text" id="logItemName" readonly>
+                </div>
+                <div class="form-group">
+                    <label for="logDate">Date Performed</label>
+                    <input type="date" id="logDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="logHours">Engine Hours at Service</label>
+                    <input type="number" id="logHours" step="0.1" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="logNotes">Notes (optional)</label>
+                    <textarea id="logNotes" placeholder="Parts used, observations, etc."></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('logModal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Service</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Custom Item Modal -->
+    <div class="modal-overlay" id="addItemModal">
+        <div class="modal">
+            <h2>Add Custom Maintenance Item</h2>
+            <form id="addItemForm" onsubmit="saveCustomItem(event)">
+                <div class="form-group">
+                    <label for="itemName">Item Name</label>
+                    <input type="text" id="itemName" required placeholder="e.g., Replace zinc anodes">
+                </div>
+                <div class="form-group">
+                    <label for="itemCategory">Category</label>
+                    <select id="itemCategory" required>
+                        <option value="fluids">Fluids & Filters</option>
+                        <option value="cooling">Cooling System</option>
+                        <option value="fuel">Fuel System</option>
+                        <option value="electrical">Electrical</option>
+                        <option value="drivetrain">Drivetrain</option>
+                        <option value="inspection">Inspections</option>
+                        <option value="major">Major Service</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="itemInterval">Service Interval (hours)</label>
+                    <input type="number" id="itemInterval" required min="1" placeholder="e.g., 100">
+                </div>
+                <div class="form-group">
+                    <label for="itemDescription">Description</label>
+                    <textarea id="itemDescription" placeholder="Details about this maintenance item"></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('addItemModal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Default Lehman 80 maintenance items
+        const defaultMaintenanceItems = [
+            // Fluids & Filters
+            { id: 'oil-change', name: 'Engine Oil Change', category: 'fluids', intervalHours: 100, description: 'Change oil using 15W-40 diesel oil. Capacity: 7 quarts.' },
+            { id: 'oil-filter', name: 'Oil Filter Replacement', category: 'fluids', intervalHours: 100, description: 'Replace with Fram PH8A or equivalent.' },
+            { id: 'fuel-filter-primary', name: 'Primary Fuel Filter (Racor)', category: 'fluids', intervalHours: 200, description: 'Replace Racor 2010SM-OR element. Drain water separator.' },
+            { id: 'fuel-filter-secondary', name: 'Secondary Fuel Filter', category: 'fluids', intervalHours: 200, description: 'Replace inline secondary fuel filter.' },
+            { id: 'transmission-fluid', name: 'Transmission Fluid Check/Change', category: 'fluids', intervalHours: 250, description: 'Check level and condition. Change if dark or burnt smell.' },
+
+            // Cooling System
+            { id: 'impeller', name: 'Raw Water Pump Impeller', category: 'cooling', intervalHours: 200, description: 'Replace Jabsco 1210-0001 impeller. Inspect pump housing.' },
+            { id: 'coolant-check', name: 'Coolant Level & Condition Check', category: 'cooling', intervalHours: 50, description: 'Check level in expansion tank. Look for contamination.' },
+            { id: 'coolant-change', name: 'Coolant System Flush & Refill', category: 'cooling', intervalHours: 500, description: 'Flush entire system. Refill with 50/50 antifreeze mix.' },
+            { id: 'heat-exchanger', name: 'Heat Exchanger Inspection/Service', category: 'cooling', intervalHours: 1000, description: 'Remove end caps, clean zinc pencil, inspect tubes.' },
+            { id: 'thermostat', name: 'Thermostat Inspection/Replacement', category: 'cooling', intervalHours: 1000, description: 'Test thermostat opens at 160°F. Replace if sticking.' },
+            { id: 'hoses-cooling', name: 'Cooling Hoses Inspection', category: 'cooling', intervalHours: 250, description: 'Check all hoses for cracks, swelling, soft spots.' },
+            { id: 'zincs', name: 'Zinc Anode (Heat Exchanger)', category: 'cooling', intervalHours: 250, description: 'Inspect pencil zinc. Replace if 50%+ depleted.' },
+
+            // Fuel System
+            { id: 'injectors', name: 'Fuel Injector Service', category: 'fuel', intervalHours: 1500, description: 'Remove, clean, test spray pattern. Adjust if needed.' },
+            { id: 'bleed-fuel', name: 'Bleed Fuel System (if needed)', category: 'fuel', intervalHours: 0, description: 'Bleed after filter changes or if air enters system.' },
+            { id: 'fuel-lines', name: 'Fuel Line Inspection', category: 'fuel', intervalHours: 500, description: 'Check for cracks, chafing, secure connections.' },
+            { id: 'lift-pump', name: 'Lift Pump Inspection', category: 'fuel', intervalHours: 500, description: 'Check for leaks, test output pressure.' },
+            { id: 'injection-pump', name: 'Injection Pump Timing Check', category: 'fuel', intervalHours: 2000, description: 'Verify timing marks aligned. Professional service recommended.' },
+
+            // Electrical
+            { id: 'alternator-belt', name: 'Alternator Belt Inspection/Tension', category: 'electrical', intervalHours: 100, description: 'Check for wear, cracks. Proper deflection: 1/2 inch.' },
+            { id: 'alternator', name: 'Alternator Output Test', category: 'electrical', intervalHours: 250, description: 'Test charging voltage: 13.8-14.4V at operating RPM.' },
+            { id: 'starter', name: 'Starter Motor Inspection', category: 'electrical', intervalHours: 1000, description: 'Check connections, test draw. Listen for unusual sounds.' },
+            { id: 'glow-plugs', name: 'Glow Plug Test/Replacement', category: 'electrical', intervalHours: 1000, description: 'Test resistance with multimeter. Replace if out of spec.' },
+            { id: 'wiring', name: 'Engine Wiring Inspection', category: 'electrical', intervalHours: 500, description: 'Check for corrosion, chafing, secure connections.' },
+            { id: 'batteries', name: 'Battery Connections & Condition', category: 'electrical', intervalHours: 100, description: 'Clean terminals, check electrolyte, test voltage.' },
+
+            // Drivetrain
+            { id: 'shaft-alignment', name: 'Shaft Alignment Check', category: 'drivetrain', intervalHours: 500, description: 'Check coupling alignment with feeler gauges.' },
+            { id: 'stuffing-box', name: 'Stuffing Box/Packing Adjustment', category: 'drivetrain', intervalHours: 100, description: 'Adjust for 1-2 drips per minute when running.' },
+            { id: 'cutlass-bearing', name: 'Cutlass Bearing Inspection', category: 'drivetrain', intervalHours: 1000, description: 'Check for play in shaft. Replace if excessive.' },
+            { id: 'prop-inspection', name: 'Propeller Inspection', category: 'drivetrain', intervalHours: 250, description: 'Check for dings, bends, growth. Clean and zinc.' },
+            { id: 'coupling', name: 'Coupling Bolts & Condition', category: 'drivetrain', intervalHours: 500, description: 'Check torque on coupling bolts. Inspect for wear.' },
+
+            // Inspections
+            { id: 'engine-mounts', name: 'Engine Mount Inspection', category: 'inspection', intervalHours: 500, description: 'Check for cracking, deterioration, proper tension.' },
+            { id: 'exhaust-system', name: 'Exhaust System Inspection', category: 'inspection', intervalHours: 250, description: 'Check elbow, hose, muffler for leaks and corrosion.' },
+            { id: 'exhaust-elbow', name: 'Exhaust Elbow Inspection/Replace', category: 'inspection', intervalHours: 1000, description: 'Remove and inspect for internal corrosion. Critical item!' },
+            { id: 'belts-general', name: 'All Belts Inspection', category: 'inspection', intervalHours: 100, description: 'Check alternator, water pump belts for wear.' },
+            { id: 'leaks', name: 'Check for Oil/Fuel/Coolant Leaks', category: 'inspection', intervalHours: 25, description: 'Visual inspection of entire engine for leaks.' },
+            { id: 'air-filter', name: 'Air Filter/Intake Inspection', category: 'inspection', intervalHours: 100, description: 'Clean or replace air filter element.' },
+
+            // Major Service
+            { id: 'valve-adjustment', name: 'Valve Clearance Adjustment', category: 'major', intervalHours: 1000, description: 'Intake: 0.010", Exhaust: 0.012" (cold engine).' },
+            { id: 'head-gasket', name: 'Head Gasket Inspection', category: 'major', intervalHours: 3000, description: 'Check for signs of failure: oil in coolant, overheating.' },
+            { id: 'compression', name: 'Compression Test', category: 'major', intervalHours: 1000, description: 'All cylinders within 10% of each other. Min 350 PSI.' },
+            { id: 'turbo', name: 'Turbo Inspection (if equipped)', category: 'major', intervalHours: 1000, description: 'Check for shaft play, oil leaks, boost pressure.' },
+            { id: 'overhaul', name: 'Engine Overhaul Evaluation', category: 'major', intervalHours: 5000, description: 'Assess overall engine condition for major service.' }
+        ];
+
+        // State
+        let state = {
+            engineHours: 0,
+            maintenanceItems: [],
+            serviceLog: []
+        };
+
+        // Initialize
+        function init() {
+            loadState();
+            renderAll();
+            setupEventListeners();
+        }
+
+        // Load state from localStorage
+        function loadState() {
+            const saved = localStorage.getItem('lehman80_state');
+            if (saved) {
+                state = JSON.parse(saved);
+            } else {
+                state.maintenanceItems = defaultMaintenanceItems.map(item => ({
+                    ...item,
+                    lastServiceHours: 0,
+                    lastServiceDate: null,
+                    isCustom: false
+                }));
+            }
+            document.getElementById('currentHours').value = state.engineHours;
+            document.getElementById('hoursDisplay').textContent = state.engineHours.toFixed(1);
+        }
+
+        // Save state to localStorage
+        function saveState() {
+            localStorage.setItem('lehman80_state', JSON.stringify(state));
+        }
+
+        // Update engine hours
+        function updateEngineHours() {
+            const hours = parseFloat(document.getElementById('currentHours').value) || 0;
+            state.engineHours = hours;
+            document.getElementById('hoursDisplay').textContent = hours.toFixed(1);
+            saveState();
+            renderAll();
+        }
+
+        // Calculate item status
+        function getItemStatus(item) {
+            if (item.intervalHours === 0) return { status: 'good', hoursUntilDue: Infinity, percentUsed: 0 };
+
+            const hoursSinceService = state.engineHours - item.lastServiceHours;
+            const hoursUntilDue = item.intervalHours - hoursSinceService;
+            const percentUsed = (hoursSinceService / item.intervalHours) * 100;
+
+            if (hoursUntilDue <= 0) {
+                return { status: 'overdue', hoursUntilDue, percentUsed };
+            } else if (percentUsed >= 90) {
+                return { status: 'due-soon', hoursUntilDue, percentUsed };
+            }
+            return { status: 'good', hoursUntilDue, percentUsed };
+        }
+
+        // Render everything
+        function renderAll() {
+            renderDashboard();
+            renderMaintenanceList();
+            renderServiceLog();
+        }
+
+        // Render dashboard
+        function renderDashboard() {
+            let overdue = 0, dueSoon = 0, good = 0;
+            const urgentItems = [];
+
+            state.maintenanceItems.forEach(item => {
+                const { status, hoursUntilDue, percentUsed } = getItemStatus(item);
+                if (status === 'overdue') {
+                    overdue++;
+                    urgentItems.push({ ...item, status, hoursUntilDue, percentUsed });
+                } else if (status === 'due-soon') {
+                    dueSoon++;
+                    urgentItems.push({ ...item, status, hoursUntilDue, percentUsed });
+                } else {
+                    good++;
+                }
+            });
+
+            document.getElementById('overdueCount').textContent = overdue;
+            document.getElementById('dueSoonCount').textContent = dueSoon;
+            document.getElementById('goodCount').textContent = good;
+
+            const urgentList = document.getElementById('urgentList');
+            if (urgentItems.length === 0) {
+                urgentList.innerHTML = `
+                    <div class="empty-state">
+                        <h3>All systems go! ⚓</h3>
+                        <p>No maintenance items need immediate attention.</p>
+                    </div>
+                `;
+            } else {
+                urgentItems.sort((a, b) => a.hoursUntilDue - b.hoursUntilDue);
+                urgentList.innerHTML = urgentItems.map(item => renderMaintenanceItem(item)).join('');
+            }
+        }
+
+        // Render single maintenance item
+        function renderMaintenanceItem(item) {
+            const { status, hoursUntilDue, percentUsed } = item.status ? item : { ...item, ...getItemStatus(item) };
+            const lastDate = item.lastServiceDate ? new Date(item.lastServiceDate).toLocaleDateString() : 'Never';
+            const dueText = status === 'overdue'
+                ? `${Math.abs(hoursUntilDue).toFixed(0)} hrs overdue`
+                : hoursUntilDue === Infinity
+                    ? 'As needed'
+                    : `Due in ${hoursUntilDue.toFixed(0)} hrs`;
+
+            return `
+                <div class="maintenance-item">
+                    <div class="status-indicator ${status}"></div>
+                    <div class="item-details">
+                        <h3>${item.name}</h3>
+                        <p>${item.description}</p>
+                        ${item.intervalHours > 0 ? `<span class="interval">Every ${item.intervalHours} hours</span>` : '<span class="interval">As needed</span>'}
+                    </div>
+                    <div class="item-status">
+                        <div class="due-info ${status}">${dueText}</div>
+                        <div class="last-done">Last: ${lastDate} @ ${item.lastServiceHours} hrs</div>
+                        ${item.intervalHours > 0 ? `
+                        <div class="progress-bar">
+                            <div class="progress-bar-fill ${status}" style="width: ${Math.min(percentUsed, 100)}%"></div>
+                        </div>
+                        ` : ''}
+                        <div class="item-actions">
+                            <button class="btn btn-primary" onclick="openLogModal('${item.id}')">Log Service</button>
+                            <button class="btn btn-secondary" onclick="viewHistory('${item.id}')">History</button>
+                            ${item.isCustom ? `<button class="btn btn-secondary" onclick="deleteItem('${item.id}')">Delete</button>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Render maintenance list
+        function renderMaintenanceList() {
+            const categoryFilter = document.getElementById('categoryFilter').value;
+            const statusFilter = document.getElementById('statusFilter').value;
+            const searchTerm = document.getElementById('searchBox').value.toLowerCase();
+
+            const categories = {
+                fluids: 'Fluids & Filters',
+                cooling: 'Cooling System',
+                fuel: 'Fuel System',
+                electrical: 'Electrical',
+                drivetrain: 'Drivetrain',
+                inspection: 'Inspections',
+                major: 'Major Service'
+            };
+
+            let filteredItems = state.maintenanceItems.filter(item => {
+                if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
+
+                const { status } = getItemStatus(item);
+                if (statusFilter !== 'all' && status !== statusFilter) return false;
+
+                if (searchTerm && !item.name.toLowerCase().includes(searchTerm) &&
+                    !item.description.toLowerCase().includes(searchTerm)) return false;
+
+                return true;
+            });
+
+            const list = document.getElementById('maintenanceList');
+
+            if (filteredItems.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <h3>No items found</h3>
+                        <p>Try adjusting your filters or search term.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Group by category if showing all categories
+            if (categoryFilter === 'all') {
+                let html = '';
+                Object.keys(categories).forEach(cat => {
+                    const catItems = filteredItems.filter(i => i.category === cat);
+                    if (catItems.length > 0) {
+                        html += `<div class="category-header">${categories[cat]}</div>`;
+                        html += catItems.map(item => renderMaintenanceItem(item)).join('');
+                    }
+                });
+                list.innerHTML = html;
+            } else {
+                list.innerHTML = filteredItems.map(item => renderMaintenanceItem(item)).join('');
+            }
+        }
+
+        // Filter items
+        function filterItems() {
+            renderMaintenanceList();
+        }
+
+        // Render service log
+        function renderServiceLog() {
+            const logContainer = document.getElementById('serviceLog');
+
+            if (state.serviceLog.length === 0) {
+                logContainer.innerHTML = `
+                    <div class="empty-state">
+                        <h3>No service records yet</h3>
+                        <p>Start logging your maintenance to build your service history.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const sortedLog = [...state.serviceLog].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            logContainer.innerHTML = sortedLog.map((entry, index) => {
+                const date = new Date(entry.date);
+                const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+                return `
+                    <div class="log-entry">
+                        <div class="log-date">
+                            <div class="day">${date.getDate()}</div>
+                            <div class="month">${months[date.getMonth()]} ${date.getFullYear()}</div>
+                        </div>
+                        <div class="log-content">
+                            <h4>${entry.itemName}</h4>
+                            <p>${entry.notes || 'No notes'}</p>
+                        </div>
+                        <div style="text-align: right;">
+                            <span class="log-hours">${entry.hours} hrs</span>
+                            <button class="delete-log" onclick="deleteLogEntry(${index})" title="Delete entry">✕</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Modal functions
+        function openLogModal(itemId) {
+            const item = state.maintenanceItems.find(i => i.id === itemId);
+            if (!item) return;
+
+            document.getElementById('logItemId').value = itemId;
+            document.getElementById('logItemName').value = item.name;
+            document.getElementById('logDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('logHours').value = state.engineHours;
+            document.getElementById('logNotes').value = '';
+
+            document.getElementById('logModal').classList.add('active');
+        }
+
+        function openAddItemModal() {
+            document.getElementById('addItemForm').reset();
+            document.getElementById('addItemModal').classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        // Save service log
+        function saveServiceLog(event) {
+            event.preventDefault();
+
+            const itemId = document.getElementById('logItemId').value;
+            const item = state.maintenanceItems.find(i => i.id === itemId);
+            if (!item) return;
+
+            const date = document.getElementById('logDate').value;
+            const hours = parseFloat(document.getElementById('logHours').value);
+            const notes = document.getElementById('logNotes').value;
+
+            // Update item
+            item.lastServiceHours = hours;
+            item.lastServiceDate = date;
+
+            // Add to log
+            state.serviceLog.push({
+                itemId,
+                itemName: item.name,
+                date,
+                hours,
+                notes,
+                timestamp: Date.now()
+            });
+
+            saveState();
+            closeModal('logModal');
+            renderAll();
+        }
+
+        // Save custom item
+        function saveCustomItem(event) {
+            event.preventDefault();
+
+            const name = document.getElementById('itemName').value;
+            const category = document.getElementById('itemCategory').value;
+            const intervalHours = parseInt(document.getElementById('itemInterval').value);
+            const description = document.getElementById('itemDescription').value;
+
+            const newItem = {
+                id: 'custom-' + Date.now(),
+                name,
+                category,
+                intervalHours,
+                description: description || 'Custom maintenance item',
+                lastServiceHours: state.engineHours,
+                lastServiceDate: new Date().toISOString().split('T')[0],
+                isCustom: true
+            };
+
+            state.maintenanceItems.push(newItem);
+            saveState();
+            closeModal('addItemModal');
+            renderAll();
+        }
+
+        // Delete custom item
+        function deleteItem(itemId) {
+            if (!confirm('Are you sure you want to delete this item?')) return;
+
+            state.maintenanceItems = state.maintenanceItems.filter(i => i.id !== itemId);
+            state.serviceLog = state.serviceLog.filter(l => l.itemId !== itemId);
+            saveState();
+            renderAll();
+        }
+
+        // Delete log entry
+        function deleteLogEntry(index) {
+            if (!confirm('Delete this log entry?')) return;
+
+            const sortedLog = [...state.serviceLog].sort((a, b) => new Date(b.date) - new Date(a.date));
+            const entry = sortedLog[index];
+
+            state.serviceLog = state.serviceLog.filter(l => l.timestamp !== entry.timestamp);
+            saveState();
+            renderServiceLog();
+        }
+
+        // View history for specific item
+        function viewHistory(itemId) {
+            const item = state.maintenanceItems.find(i => i.id === itemId);
+            const entries = state.serviceLog.filter(l => l.itemId === itemId);
+
+            // Switch to log tab and highlight
+            document.querySelector('.tab.active').classList.remove('active');
+            document.querySelector('[data-tab="log"]').classList.add('active');
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById('log').classList.add('active');
+
+            // Scroll to section
+            document.getElementById('log').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Export data
+        function exportData() {
+            const dataStr = JSON.stringify(state, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `lehman80-maintenance-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Import data
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported.maintenanceItems && imported.serviceLog !== undefined) {
+                        if (confirm('This will replace all current data. Continue?')) {
+                            state = imported;
+                            saveState();
+                            loadState();
+                            renderAll();
+                            alert('Data imported successfully!');
+                        }
+                    } else {
+                        alert('Invalid data file format.');
+                    }
+                } catch (err) {
+                    alert('Error reading file: ' + err.message);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // Reset to defaults
+        function resetToDefaults() {
+            if (!confirm('This will reset all maintenance items and clear your service log. Are you sure?')) return;
+
+            localStorage.removeItem('lehman80_state');
+            state = {
+                engineHours: 0,
+                maintenanceItems: defaultMaintenanceItems.map(item => ({
+                    ...item,
+                    lastServiceHours: 0,
+                    lastServiceDate: null,
+                    isCustom: false
+                })),
+                serviceLog: []
+            };
+            saveState();
+            document.getElementById('currentHours').value = 0;
+            document.getElementById('hoursDisplay').textContent = '0';
+            renderAll();
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Tab switching
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    document.querySelector('.tab.active').classList.remove('active');
+                    tab.classList.add('active');
+
+                    const tabId = tab.dataset.tab;
+                    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+                    document.getElementById(tabId).classList.add('active');
+                });
+            });
+
+            // Close modal on overlay click
+            document.querySelectorAll('.modal-overlay').forEach(overlay => {
+                overlay.addEventListener('click', (e) => {
+                    if (e.target === overlay) {
+                        overlay.classList.remove('active');
+                    }
+                });
+            });
+
+            // Enter key on hours input
+            document.getElementById('currentHours').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') updateEngineHours();
+            });
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
